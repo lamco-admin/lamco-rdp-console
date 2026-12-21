@@ -1,0 +1,58 @@
+name: Bug report
+description: Something in the console didn't work as expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository is public. Remove passwords, tickets, one-time passwords, host names and addresses you don't want shared before you paste. For anything private or security related, write to office@lamco.io instead.
+        Send the normal logs, never the trace logs: Trace logs can contain what was typed and what was copied.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got.
+    validations:
+      required: true
+  - type: input
+    id: packages
+    attributes:
+      label: Package versions
+      description: The output of `dpkg -l lamco-qemu-rdp lamco-pve-rdp`, trimmed to the version lines.
+    validations:
+      required: true
+  - type: input
+    id: pve
+    attributes:
+      label: Proxmox VE version
+      description: The first line of `pveversion`.
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: How you connected
+      options:
+        - The browser, from the Proxmox VE menu
+        - A native RDP client with a connection file
+        - A native RDP client with a one-time password
+    validations:
+      required: true
+  - type: input
+    id: clientname
+    attributes:
+      label: Browser or RDP client, and its version
+      placeholder: Firefox 133, FreeRDP 3.15, Windows Remote Desktop
+  - type: input
+    id: guest
+    attributes:
+      label: The guest
+      description: Its operating system and desktop. Only one Linux guest has been tested so far, so this matters.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Normal logs
+      description: Lines from the gateway or engine logs around the problem, with anything private removed. Not trace logs.
+      render: text
