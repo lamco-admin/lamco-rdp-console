@@ -42,7 +42,8 @@ it replaced in `/etc/pve/lamco/vms/VMID.cfg`, and turning it off puts it back.
 - The console in the browser and in native RDP clients.
 - Text and image copy and paste, both ways, in the browser. Text both ways in a native RDP client.
 - Sending files into the VM from the browser, which needs the guest agent.
-- Paste as typing, for characters on a US keyboard. The console names any others and asks first.
+- Paste as typing, for US-keyboard characters only (printable ASCII, tab and Enter). The console names the characters it
+  can't type and types nothing unless you choose to go on without them.
 - A picture that follows the guest when it changes resolution.
 - One person at a time per VM through the console. The second person is told who has it open and since when. In coexist
   mode that lock doesn't cover noVNC.
@@ -54,7 +55,8 @@ at once.
 ## What you need
 
 - Proxmox VE 9 on amd64, and root on each node. It isn't tested on version 8 and won't install there.
-- Port 8443 on each node, reachable from your computer at the same host name you use for the Proxmox web interface and within the node's pveproxy access rules. A reverse proxy in front of the web interface isn't supported.
+- Port 8443 on each node, reachable from your computer at the same host name you use for the Proxmox web interface and within the node's pveproxy access rules. A reverse proxy in front of the web interface isn't supported: The page builds its address from the web interface's
+  host name and port 8443, so it doesn't work behind a reverse proxy or under another name.
 - Cisco's OpenH264 library on each node. Every console needs it, and without it none opens. Cisco's license doesn't
   let us ship it, so you download it from Cisco; the package's `OPENH264` file has the steps. Once it's installed,
   consoles open without a restart.
@@ -79,7 +81,7 @@ noVNC and SPICE, at that start.
 ## How the alpha ends
 
 The license sets the alpha period at 90 days for each cluster, from the first time the gateway runs there. In this build,
-every node shares one clock. For the last 14 days the console warns you. After the end no new console opens
+every node shares one clock. For the last 14 days the console warns you. This build also stops opening new consoles on April 22, 2027, 120 days after it was built, even where a cluster's 90 days haven't run out. After the end no new console opens
 and the console can't be turned on for more VMs. Your VMs keep running. On a coexist VM, the Console button opens
 Proxmox's own console again. An exclusive VM has no graphical console until Lamco RDP Console is turned off and the VM is
 stopped and started.
@@ -89,19 +91,46 @@ Proxmox's API on the same node, to check logins. These are descriptions of how t
 
 ## Known issues
 
-- Windows Remote Desktop connects with a connection file, but only if the PC trusts the cluster's certificate authority
-  or the node has a public certificate. Typing a one-time password into it hasn't been tested.
-- FreeRDP up to 3.15 shows a doubled picture on processors without SSE4.1. The fault is in FreeRDP.
-- Open a console VM's console from the web interface of the node it runs on. Opening it from another node's web
-  interface doesn't work yet.
-- Copy and paste go both ways automatically. Once the browser has clipboard permission, what's on your clipboard is sent
-  to the VM when the console gets focus.
-- Cloning a console VM, or making a template from one, hasn't been tested.
-- Restarting the gateway service ends open sessions. The browser page reconnects by itself.
-- An RDP client that doesn't support the graphics pipeline shows a black picture and no message.
-- Windows Remote Desktop shows only a vague error when a password or connection file has expired or was already used.
-- Paste as typing covers US-keyboard characters only. The console names the others and asks first.
-- Twice in our testing, keys typed just after connecting were lost. We couldn't reproduce it and don't know the cause.
+These describe how this build behaves today.
+
+- **Upgrading with a console open:** Installing a new package version restarts the gateway, which closes any open
+  browser console. A VM's console engine that was in use at that moment keeps running the previous version until it's
+  restarted. Reconnecting works. To move it to the new version, run `systemctl restart lamco-qemu-rdp@<vmid>` when no
+  one is connected to that VM's console.
+- **Clients without the graphics pipeline:** An RDP client that doesn't support the RDP graphics pipeline (RDPEGFX) gets
+  a black picture and no error message. The browser console, FreeRDP 3 and Windows' Remote Desktop Connection use it.
+- **Keys lost right after connecting:** In testing, keys typed in the first moments after connecting were lost twice,
+  and it couldn't be reproduced afterward. If text typed right after connecting is missing characters, type it again.
+- **Short pauses on a host short of CPU:** When the host can't give the console engine enough CPU, the engine reconnects
+  its display link to QEMU every 1.5 to 2.5 s, and each time it can hold the VM's QEMU monitor for up to about 0.6 s.
+  Proxmox actions on that VM that use the monitor at that moment wait that long.
+- **Display inactive after many resolution changes:** After repeated resolution changes in the guest, its display can go
+  inactive ("Display output is not active"). The guest's mode changes cause it, with or without the console.
+- **A console engine that stops responding:** If a VM's console engine stops responding, it's restarted within a few
+  seconds and that session ends. Open the console again.
+- **A file the VM can't save:** When the VM refuses a sent file, the page says "The VM couldn't save the file." without
+  saying why (for example, not enough free space in the VM).
+- **Windows Remote Desktop:** It connects with a connection file, but only if the PC trusts the cluster's certificate
+  authority or the node has a public certificate. Typing a one-time password into it hasn't been tested.
+
+Other things to know:
+
+- It has been tested on one Linux guest, Fedora with Xfce on X11. KDE, sway, Windows and Wayland guests are untested.
+- One person at a time per VM. The lock covers the browser console and native RDP clients, both ways. In coexist mode
+  noVNC works beside it and isn't covered.
+- Paste as typing types US-keyboard characters only (printable ASCII, tab and Enter). The console names the characters
+  it can't type and types nothing unless you choose to go on without them.
+- The web interface opens the console from the gateway of the node you're logged in to. If the VM runs on another node,
+  the console says "This VM is on node <name>; open its console from that node."
+- Copying in the VM puts the text in your browser's clipboard (tested in Chrome only). To paste into the VM, press the
+  paste shortcut or click Paste. In Chrome and other Chromium-based browsers, once you've allowed clipboard access, what
+  you copied elsewhere is also offered to the VM when you come back to the console.
+- A clone of a console VM won't start until you turn its console on or off; the message names the VM it was copied from.
+  Templates haven't been tested.
+- FreeRDP up to 3.15 shows a doubled picture on processors without SSE4.1. The fault is in FreeRDP, and it's fixed in
+  FreeRDP 3.16.
+- With a connection file, Windows Remote Desktop refuses a reused file and the message gives no reason (tested on
+  Windows 11). The one-time-password case is still untested.
 
 ## Report a problem
 
